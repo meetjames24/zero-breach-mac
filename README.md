@@ -83,14 +83,19 @@ Built-in helpline directory, step-by-step iPhone and Android preparation guides 
 
 ## Requirements
 
+- **No AI / No Claude CLI / No API Keys Required:** Runs 100% locally on your Mac as a native SwiftUI app.
 - **macOS 14.0 (Sonoma) or later** (Apple Silicon or Intel)
-- **Xcode Command Line Tools** (`swift`) to build from source
-- **Python 3.9+** (standard library only — no pip packages required for core scans)
-- **[Zero-Breach-Toolkit](https://github.com/interplains/Zero-Breach-Toolkit)** cloned alongside the app (or pointed to in **Threat Intel & Updates → Toolkit Self-Update**)
+- **Xcode Command Line Tools** (`swift`) only needed if building from source
+- **Python 3.9+** (standard library only — no `pip` installs required for core scans)
+- **[Zero-Breach-Toolkit](https://github.com/interplains/Zero-Breach-Toolkit)** cloned alongside the app (or pointed to in **Updates & Exploits → Toolkit Self-Update**)
 
 ---
 
-## Build & Run
+## How to Run
+
+Once built, simply **double-click `Zero Breach.app`** (or move it into `/Applications`) like any standard Mac app — no terminal or CLI commands needed.
+
+### Build from Source
 
 ```bash
 # 1. Clone the Zero Breach Toolkit engine (if you haven't already)

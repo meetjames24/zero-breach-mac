@@ -168,33 +168,40 @@ enum ReportFormatter {
           <title>Zero Breach Report — \(esc(report.timestamp))</title>
           <style>
             :root { color-scheme: light dark; }
-            body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; max-width: 900px; margin: 36px auto; padding: 0 24px; line-height: 1.55; color: #1d1d1f; background: #f5f5f7; }
+            * { box-sizing: border-box; }
+            body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif; max-width: 880px; margin: 40px auto; padding: 0 28px 48px; line-height: 1.6; color: #1d1d1f; background: #f5f5f7; }
             @media (prefers-color-scheme: dark) {
-              body { color: #f5f5f7; background: #111318; }
-              .card { background: #1a1d24 !important; border-color: #2b303b !important; }
-              th, td { border-color: #2b303b !important; }
+              body { color: #f5f5f7; background: #0d1016; }
+              .card { background: #161b24 !important; border-color: #262e3d !important; box-shadow: none !important; }
+              th, td { border-color: #262e3d !important; }
+              .metric { background: rgba(255,255,255,0.04) !important; }
             }
-            .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-            .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 12px; color: #fff; background: \(badgeColor); }
-            .card { background: #fff; border: 1px solid #e5e5ea; border-radius: 14px; padding: 20px; margin-bottom: 18px; }
-            .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
-            .metric { padding: 14px; border-radius: 10px; background: rgba(128,128,128,0.08); }
-            .metric .val { font-size: 22px; font-weight: 700; }
-            .metric .lbl { font-size: 12px; opacity: 0.7; }
+            @media print {
+              body { background: #fff !important; color: #000 !important; margin: 0; padding: 12px; }
+              .card { break-inside: avoid; box-shadow: none !important; border: 1px solid #d2d2d7 !important; }
+            }
+            .hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 26px; border-radius: 18px; background: linear-gradient(135deg, #0c2c66, #0b7a80); color: #fff; margin-bottom: 22px; }
+            .badge { display: inline-block; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 12px; letter-spacing: 0.03em; color: #fff; background: \(badgeColor); box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+            .card { background: #fff; border: 1px solid #e5e5ea; border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+            .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+            .metric { padding: 14px 16px; border-radius: 12px; background: rgba(128,128,128,0.08); }
+            .metric .val { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+            .metric .lbl { font-size: 12px; opacity: 0.72; margin-top: 2px; }
             table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-            th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e5e5ea; font-size: 14px; }
-            .pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(128,128,128,0.16); }
+            th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.65; }
+            th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid #e5e5ea; font-size: 14px; }
+            .pill { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(128,128,128,0.16); }
             code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
-            ul { padding-left: 20px; }
-            li { margin-bottom: 6px; }
+            ul { padding-left: 20px; margin: 8px 0 0; }
+            li { margin-bottom: 8px; }
             .footer { text-align: center; font-size: 12px; opacity: 0.65; margin-top: 28px; }
           </style>
         </head>
         <body>
-          <div class="header">
+          <div class="hero">
             <div>
-              <h1 style="margin:0;">Zero Breach Security Report</h1>
-              <div style="opacity:0.7;font-size:13px;">Generated \(esc(report.completedAt ?? report.timestamp)) · Toolkit v\(esc(report.tool?.version ?? "0.1.7")) · Scope: \(esc(report.scope?.scanType ?? "default"))</div>
+              <h1 style="margin:0;font-size:24px;letter-spacing:-0.02em;">Zero Breach Security Report</h1>
+              <div style="opacity:0.85;font-size:13px;margin-top:4px;">Generated \(esc(report.completedAt ?? report.timestamp)) · Toolkit v\(esc(report.tool?.version ?? "0.1.7")) · Scope: \(esc(report.scope?.scanType ?? "default"))</div>
             </div>
             <span class="badge">\(esc((report.verdict?.status ?? "UNKNOWN").replacingOccurrences(of: "_", with: " ")))</span>
           </div>

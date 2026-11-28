@@ -7,6 +7,7 @@ struct ScanView: View {
     @Binding var selection: SidebarItem
 
     @State private var showAdvanced = false
+    @State private var showTechnicalLog = false
     @State private var showPreviewSheet = false
     @State private var pulse = false
 
@@ -222,11 +223,29 @@ struct ScanView: View {
                         .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
                 }
 
-                // Live Console Output
-                VStack(alignment: .leading, spacing: 8) {
+                // Optional Collapsible Technical Log (hidden by default for simplicity)
+                DisclosureGroup(isExpanded: $showTechnicalLog) {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            Text(runner.liveLog.isEmpty ? "Scanner output will appear here once started..." : runner.liveLog)
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                                .padding(12)
+                                .id("logBottom")
+                        }
+                        .frame(minHeight: 180, maxHeight: 280)
+                        .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
+                        .foregroundStyle(Color.green.opacity(0.92))
+                        .onChange(of: runner.liveLog) { _, _ in
+                            proxy.scrollTo("logBottom", anchor: .bottom)
+                        }
+                    }
+                    .padding(.top, 8)
+                } label: {
                     HStack {
-                        Label("Live Scanner Output", systemImage: "terminal.fill")
-                            .font(.subheadline.bold())
+                        Label("Technical Scanner Log", systemImage: "terminal")
+                            .font(.subheadline.weight(.medium))
                         Spacer()
                         if let code = runner.lastExitCode {
                             Text("Exit Code \(code)")
@@ -237,24 +256,9 @@ struct ScanView: View {
                                 .foregroundStyle(exitBadgeColor(code))
                         }
                     }
-
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            Text(runner.liveLog.isEmpty ? "Scanner output will appear here once started..." : runner.liveLog)
-                                .font(.system(size: 11.5, design: .monospaced))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .textSelection(.enabled)
-                                .padding(12)
-                                .id("logBottom")
-                        }
-                        .frame(minHeight: 200, maxHeight: 300)
-                        .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(Color.green.opacity(0.92))
-                        .onChange(of: runner.liveLog) { _, _ in
-                            proxy.scrollTo("logBottom", anchor: .bottom)
-                        }
-                    }
                 }
+                .padding(14)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
             .padding(24)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: runner.isScanning)

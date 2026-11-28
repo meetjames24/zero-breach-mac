@@ -3,20 +3,20 @@ import Foundation
 // MARK: - Navigation
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case dashboard = "Dashboard"
-    case scan = "Run Scan"
-    case reports = "Findings & Reports"
-    case updates = "Threat Intel & Updates"
-    case defense = "Mac Defense"
-    case help = "Guides & Help"
+    case dashboard = "Home"
+    case scan = "Check Device"
+    case reports = "Reports"
+    case updates = "Updates & Exploits"
+    case defense = "Mac Protection"
+    case help = "Help & Guides"
 
     var id: String { rawValue }
 
     var icon: String {
         switch self {
-        case .dashboard: return "shield.lefthalf.filled"
-        case .scan: return "magnifyingglass.circle.fill"
-        case .reports: return "doc.text.magnifyingglass"
+        case .dashboard: return "house.fill"
+        case .scan: return "shield.lefthalf.filled"
+        case .reports: return "doc.richtext.fill"
         case .updates: return "arrow.triangle.2.circlepath.circle.fill"
         case .defense: return "lock.shield.fill"
         case .help: return "lifepreserver.fill"
