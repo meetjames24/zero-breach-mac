@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ReportsView: View {
     @EnvironmentObject var runner: ToolkitRunner
+    @EnvironmentObject var defense: DefenseEngine
     @State private var showRawText = false
 
     var body: some View {
@@ -18,6 +19,7 @@ struct ReportsView: View {
                         Image(systemName: "arrow.clockwise")
                     }
                     .buttonStyle(.borderless)
+                    .help("Refresh saved reports")
                 }
                 .padding(12)
 
@@ -35,7 +37,9 @@ struct ReportsView: View {
                 } else {
                     List(runner.savedReports) { record in
                         Button {
-                            runner.loadReport(from: record.jsonURL, textURL: record.textURL, shareURL: record.shareURL)
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                runner.loadReport(from: record.jsonURL, textURL: record.textURL, shareURL: record.shareURL)
+                            }
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
@@ -77,32 +81,63 @@ struct ReportsView: View {
             if let report = runner.currentReport {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        // Export Toolbar
-                        HStack {
-                            Toggle("Raw Text View", isOn: $showRawText)
+                        // Top Export Toolbar
+                        HStack(spacing: 10) {
+                            Toggle("Raw Text", isOn: $showRawText)
                                 .toggleStyle(.switch)
+
                             Spacer()
-                            if let rec = runner.currentReportRecord {
-                                if let shareURL = rec.shareURL {
-                                    Button {
-                                        runner.exportFile(sourceURL: shareURL, suggestedName: "zero-breach-share-summary.json")
-                                    } label: {
-                                        Label("Export Safe Share Summary", systemImage: "square.and.arrow.up")
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.teal)
-                                }
-                                if let txtURL = rec.textURL {
-                                    Button("Export .txt") {
-                                        runner.exportFile(sourceURL: txtURL, suggestedName: "zero-breach-report.txt")
-                                    }
-                                    .buttonStyle(.bordered)
-                                }
-                                Button("Export .json") {
-                                    runner.exportFile(sourceURL: rec.jsonURL, suggestedName: "zero-breach-report.json")
-                                }
-                                .buttonStyle(.bordered)
+
+                            Button {
+                                ReportFormatter.openHTMLInBrowser(report: report)
+                            } label: {
+                                Label("Print / Open HTML", systemImage: "safari")
                             }
+                            .buttonStyle(.bordered)
+
+                            Menu {
+                                Button {
+                                    let html = ReportFormatter.generateHTML(from: report)
+                                    ReportFormatter.saveString(html, suggestedName: "zero-breach-report.html")
+                                } label: {
+                                    Label("Formatted HTML Report (.html)", systemImage: "doc.richtext")
+                                }
+
+                                Button {
+                                    let md = ReportFormatter.generateMarkdown(from: report)
+                                    ReportFormatter.saveString(md, suggestedName: "zero-breach-report.md")
+                                } label: {
+                                    Label("Formatted Markdown (.md)", systemImage: "doc.plaintext")
+                                }
+
+                                Divider()
+
+                                if let rec = runner.currentReportRecord {
+                                    if let shareURL = rec.shareURL {
+                                        Button {
+                                            runner.exportFile(sourceURL: shareURL, suggestedName: "zero-breach-safe-share.json")
+                                        } label: {
+                                            Label("Privacy-Safe Share Summary (.json)", systemImage: "hand.raised.shield")
+                                        }
+                                    }
+                                    if let txtURL = rec.textURL {
+                                        Button {
+                                            runner.exportFile(sourceURL: txtURL, suggestedName: "zero-breach-report.txt")
+                                        } label: {
+                                            Label("Plain Text Report (.txt)", systemImage: "doc.text")
+                                        }
+                                    }
+                                    Button {
+                                        runner.exportFile(sourceURL: rec.jsonURL, suggestedName: "zero-breach-report.json")
+                                    } label: {
+                                        Label("Full Machine JSON (.json)", systemImage: "curlybraces")
+                                    }
+                                }
+                            } label: {
+                                Label("Export Report", systemImage: "square.and.arrow.up")
+                            }
+                            .menuStyle(.borderedButton)
+                            .tint(.teal)
                         }
 
                         if showRawText, let txt = runner.currentTextReport {
@@ -136,35 +171,40 @@ struct ReportsView: View {
     @ViewBuilder
     private func structuredReportView(_ report: ToolkitReport) -> some View {
         let hits = allHits(from: report)
-        let verdictStatus = report.verdict?.status ?? "UNKNOWN"
+        let summary = ReportFormatter.plainEnglishSummary(for: report)
+        let examined = ReportFormatter.totalRecordsExamined(in: report)
+        let gapsCount = report.coverage?.notChecked?.count ?? report.verdict?.gaps?.count ?? 0
         let hasHits = (report.verdict?.hitsTotal ?? hits.count) > 0
         let bannerColor: Color = hasHits ? .red : ((report.exitCode ?? 3) == 0 ? .green : .orange)
 
-        // 1. Verdict Banner
-        HStack(spacing: 14) {
-            Image(systemName: hasHits ? "exclamationmark.octagon.fill" : ((report.exitCode ?? 3) == 0 ? "checkmark.shield.fill" : "exclamationmark.shield.fill"))
-                .font(.system(size: 34))
-                .foregroundStyle(bannerColor)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verdictStatus.replacingOccurrences(of: "_", with: " "))
-                    .font(.title3.bold())
-                Text(report.doctrineLine ?? "No known indicators were found in the places checked. This is not a clean bill of health.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 14) {
-                    Text("Exit Code: \(report.exitCode ?? -1)")
-                    Text("Indicators Loaded: \((report.iocSet?.count ?? 0).formatted())")
-                    Text("Hits: \(report.verdict?.hitsTotal ?? 0)")
-                    Text("Gaps: \(report.verdict?.gaps?.count ?? 0)")
+        // 1. Plain-English Executive Verdict Banner
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: hasHits ? "exclamationmark.octagon.fill" : ((report.exitCode ?? 3) == 0 ? "checkmark.shield.fill" : "exclamationmark.shield.fill"))
+                    .font(.system(size: 36))
+                    .foregroundStyle(bannerColor)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(summary.headline)
+                        .font(.title3.bold())
+                    Text(summary.explanation)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                Spacer()
             }
-            Spacer()
+
+            // 4-Metric Visual Summary Bar
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                metricBox(value: examined.formatted(), label: "Records Examined", color: .blue)
+                metricBox(value: (report.iocSet?.count ?? 0).formatted(), label: "IOCs Checked", color: .teal)
+                metricBox(value: "\(report.verdict?.hitsTotal ?? 0)", label: "Matches Found", color: hasHits ? .red : .green)
+                metricBox(value: "\(gapsCount)", label: "Coverage Gaps", color: gapsCount > 0 ? .orange : .green)
+            }
         }
         .padding(16)
-        .background(bannerColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(bannerColor.opacity(0.35), lineWidth: 1))
+        .background(bannerColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(bannerColor.opacity(0.32), lineWidth: 1))
 
         // 2. Mandatory Disclosures (must_relay)
         if let relay = report.mustRelay, !relay.isEmpty {
@@ -262,12 +302,22 @@ struct ReportsView: View {
             }
         }
 
-        // 5. Coverage Gaps (not_checked)
+        // 5. Actionable Coverage Gaps (not_checked)
         if let gaps = report.coverage?.notChecked, !gaps.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label("Checks That Could Not Run (\(gaps.count) Gaps)", systemImage: "eye.slash.fill")
-                    .font(.headline)
-                    .foregroundStyle(.orange)
+                HStack {
+                    Label("Checks That Could Not Run (\(gaps.count) Gaps)", systemImage: "eye.slash.fill")
+                        .font(.headline)
+                        .foregroundStyle(.orange)
+                    Spacer()
+                    if gaps.contains(where: { ($0.check ?? "").lowercased().contains("safari") }) {
+                        Button("Grant Full Disk Access") {
+                            defense.openSystemSettings("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
                 ForEach(gaps) { gap in
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(gap.module ?? "") / \(gap.check ?? "")")
@@ -312,6 +362,20 @@ struct ReportsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         }
+    }
+
+    private func metricBox(value: String, label: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.title3.bold())
+                .foregroundStyle(color)
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func allHits(from report: ToolkitReport) -> [FindingHit] {

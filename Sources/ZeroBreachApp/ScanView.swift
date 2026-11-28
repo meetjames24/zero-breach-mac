@@ -8,6 +8,7 @@ struct ScanView: View {
 
     @State private var showAdvanced = false
     @State private var showPreviewSheet = false
+    @State private var pulse = false
 
     var body: some View {
         ScrollView {
@@ -17,7 +18,7 @@ struct ScanView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Run Spyware Triage Scan")
                             .font(.title2.bold())
-                        Text("All checks are strictly read-only and offline. Close web browsers before scanning to avoid locked databases.")
+                        Text("Pick a scan below, close your web browsers if possible, and click Start. Everything stays 100% offline & read-only.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -32,11 +33,51 @@ struct ScanView: View {
                     .disabled(runner.isScanning)
                 }
 
+                // Animated Scan-Complete Callout Banner
+                if runner.justCompletedScan, let report = runner.currentReport, !runner.isScanning {
+                    let summary = ReportFormatter.plainEnglishSummary(for: report)
+                    let hits = report.verdict?.hitsTotal ?? 0
+                    HStack(spacing: 14) {
+                        Image(systemName: hits > 0 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+                            .font(.title)
+                            .foregroundStyle(hits > 0 ? .red : .green)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Scan Complete — \(summary.headline)")
+                                .font(.headline)
+                            Text("Examined \(ReportFormatter.totalRecordsExamined(in: report).formatted()) records against \((report.iocSet?.count ?? 0).formatted()) indicators.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                                selection = .reports
+                            }
+                        } label: {
+                            Label("View Formatted Report", systemImage: "arrow.right.circle.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(hits > 0 ? .red : .teal)
+                    }
+                    .padding(14)
+                    .background((hits > 0 ? Color.red : Color.green).opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke((hits > 0 ? Color.red : Color.green).opacity(0.35), lineWidth: 1))
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
+                // Animated Live Radar & Phase Progress Card (while scanning)
+                if runner.isScanning {
+                    liveScanProgressCard
+                        .transition(.scale(scale: 0.96).combined(with: .opacity))
+                }
+
                 // Mode Picker Grid
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(ScanMode.allCases) { mode in
                         Button {
-                            config.mode = mode
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
+                                config.mode = mode
+                            }
                         } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
@@ -54,7 +95,7 @@ struct ScanView: View {
                                     .foregroundStyle(config.mode == mode ? .white : .primary)
                                 Text(mode.subtitle)
                                     .font(.caption2)
-                                    .foregroundStyle(config.mode == mode ? .white.opacity(0.85) : .secondary)
+                                    .foregroundStyle(config.mode == mode ? .white.opacity(0.88) : .secondary)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
@@ -75,8 +116,10 @@ struct ScanView: View {
                 // Mode-specific configuration
                 if config.mode == .targeted {
                     targetedSection
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 } else if config.mode == .phone {
                     phoneSection
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
                 // Advanced options disclosure
@@ -143,36 +186,26 @@ struct ScanView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
-
-                        ProgressView()
-                            .controlSize(.small)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(runner.currentActivity)
-                                .font(.subheadline.weight(.medium))
-                                .lineLimit(1)
-                            Text("Elapsed: \(formatDuration(runner.elapsedSeconds))")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
                     } else {
                         Button {
-                            runner.startScan(config: config)
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                runner.startScan(config: config)
+                            }
                         } label: {
                             Label("Start \(config.mode.rawValue)", systemImage: "play.fill")
                                 .font(.headline)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 4)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 5)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.teal)
                         .disabled(!runner.toolkitAvailable)
 
-                        if runner.lastExitCode != nil, runner.currentReport != nil {
+                        if runner.currentReport != nil {
                             Button {
                                 selection = .reports
                             } label: {
-                                Label("Open Findings & Report", systemImage: "doc.text.magnifyingglass")
+                                Label("Open Latest Report", systemImage: "doc.text.magnifyingglass")
                             }
                             .buttonStyle(.bordered)
                         }
@@ -214,7 +247,7 @@ struct ScanView: View {
                                 .padding(12)
                                 .id("logBottom")
                         }
-                        .frame(minHeight: 220, maxHeight: 340)
+                        .frame(minHeight: 200, maxHeight: 300)
                         .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
                         .foregroundStyle(Color.green.opacity(0.92))
                         .onChange(of: runner.liveLog) { _, _ in
@@ -224,6 +257,8 @@ struct ScanView: View {
                 }
             }
             .padding(24)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: runner.isScanning)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: runner.justCompletedScan)
         }
         .navigationTitle("Run Scan")
         .sheet(isPresented: $showPreviewSheet) {
@@ -247,6 +282,68 @@ struct ScanView: View {
             .padding(20)
             .frame(minWidth: 560, minHeight: 420)
         }
+    }
+
+    private var liveScanProgressCard: some View {
+        HStack(spacing: 18) {
+            ZStack {
+                Circle()
+                    .stroke(Color.teal.opacity(0.35), lineWidth: 2)
+                    .frame(width: 58, height: 58)
+                    .scaleEffect(pulse ? 1.35 : 0.9)
+                    .opacity(pulse ? 0.0 : 0.85)
+                    .animation(.easeOut(duration: 1.5).repeatForever(autoreverses: false), value: pulse)
+                Circle()
+                    .fill(Color.teal.opacity(0.18))
+                    .frame(width: 48, height: 48)
+                Image(systemName: "shield.lefthalf.filled")
+                    .font(.title2)
+                    .foregroundStyle(.teal)
+            }
+            .onAppear { pulse = true }
+            .onDisappear { pulse = false }
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Scanning Offline...")
+                        .font(.headline)
+                    Spacer()
+                    Text("Elapsed \(formatDuration(runner.elapsedSeconds))")
+                        .font(.caption.monospacedDigit().bold())
+                        .foregroundStyle(.teal)
+                }
+
+                // Phase Stepper Pills
+                HStack(spacing: 8) {
+                    phasePill("1. Browsers", active: runner.currentPhase == "browser")
+                    phasePill("2. File Hashes", active: runner.currentPhase == "hash")
+                    phasePill("3. Host & Startup", active: runner.currentPhase == "host")
+                    if runner.liveRecordsChecked > 0 {
+                        Spacer()
+                        Text("\(runner.liveRecordsChecked.formatted()) records checked")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Text(runner.currentActivity)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(16)
+        .background(Color.teal.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.teal.opacity(0.3), lineWidth: 1))
+    }
+
+    private func phasePill(_ label: String, active: Bool) -> some View {
+        Text(label)
+            .font(.caption2.bold())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(active ? Color.teal : Color.primary.opacity(0.08), in: Capsule())
+            .foregroundStyle(active ? .white : .secondary)
     }
 
     private var targetedSection: some View {

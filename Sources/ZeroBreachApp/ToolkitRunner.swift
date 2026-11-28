@@ -6,6 +6,9 @@ final class ToolkitRunner: ObservableObject {
     @Published var isScanning = false
     @Published var isUpdatingFeeds = false
     @Published var currentActivity = ""
+    @Published var currentPhase: String = "idle"
+    @Published var liveRecordsChecked: Int = 0
+    @Published var justCompletedScan = false
     @Published var liveLog: String = ""
     @Published var scanStartTime: Date?
     @Published var elapsedSeconds: Int = 0
@@ -176,6 +179,9 @@ final class ToolkitRunner: ObservableObject {
         }
 
         isScanning = true
+        justCompletedScan = false
+        currentPhase = "browser"
+        liveRecordsChecked = 0
         lastError = nil
         lastExitCode = nil
         liveLog = "Starting \(config.mode.rawValue)...\nOffline mode enforced — no network requests will be made.\n\n"
@@ -226,6 +232,17 @@ final class ToolkitRunner: ObservableObject {
                     self.liveLog = String(self.liveLog.suffix(90_000))
                 }
                 let lines = chunk.split(separator: "\n").map(String.init)
+                for line in lines {
+                    let lower = line.lowercased()
+                    if lower.contains("running check: browser") { self.currentPhase = "browser" }
+                    else if lower.contains("running check: hash") { self.currentPhase = "hash" }
+                    else if lower.contains("running check: host") || lower.contains("running check: unix-host") { self.currentPhase = "host" }
+                    else if lower.contains("running check: phone") { self.currentPhase = "phone" }
+                    if let range = line.range(of: #"\(([0-9,]+) records checked"#, options: .regularExpression) {
+                        let digits = line[range].filter { $0.isNumber }
+                        if let n = Int(digits) { self.liveRecordsChecked = max(self.liveRecordsChecked, n) }
+                    }
+                }
                 if let lastMeaningful = lines.last(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
                     self.currentActivity = lastMeaningful
                 }
@@ -260,12 +277,14 @@ final class ToolkitRunner: ObservableObject {
                 self.timer = nil
                 self.activeProcess = nil
                 self.isScanning = false
+                self.currentPhase = "done"
                 self.lastExitCode = code
                 self.currentActivity = "Scan finished (exit code \(code))"
 
                 if FileManager.default.fileExists(atPath: jsonURL.path) {
                     self.loadReport(from: jsonURL, textURL: textURL, shareURL: shareURL)
                     self.loadSavedReports()
+                    self.justCompletedScan = true
                 } else if code == 1 {
                     self.lastError = "Scan failed with exit code 1. Check the live log for details."
                 }

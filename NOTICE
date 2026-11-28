@@ -1,0 +1,20 @@
+Zero Breach for macOS
+Licensed under the Apache License, Version 2.0.
+
+ATTRIBUTION
+This macOS SwiftUI application is an independent community GUI wrapper built
+around the open-source Zero Breach Toolkit (https://github.com/interplains/Zero-Breach-Toolkit)
+by archivegenocide (Copyright 2026 archivegenocide.com, Apache License 2.0).
+
+NOT AFFILIATED, NOT ENDORSED
+This project is independent and is NOT affiliated with, endorsed by, or
+officially connected to archivegenocide / interplains, Amnesty International
+Security Lab, The Citizen Lab, Access Now, the Mobile Verification Toolkit
+(MVT) project, ECHAP, CISA, or Apple Inc.
+
+WHAT THIS SOFTWARE DOES NOT PROMISE
+A clean scan result is not a clean bill of health and cannot guarantee that
+a device is free from spyware. If you have credible reasons to suspect
+targeted surveillance, contact the Access Now Digital Security Helpline
+(https://www.accessnow.org/help/) or Amnesty International Security Lab
+(https://securitylab.amnesty.org/get-help/).
