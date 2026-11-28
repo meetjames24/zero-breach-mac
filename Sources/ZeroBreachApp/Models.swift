@@ -153,9 +153,28 @@ struct IOCSetInfo: Codable {
 struct FeedsSummary: Codable {
     let cache: String?
     let downloaded: Bool?
-    let loaded: [String]?
+    let loaded: [LoadedFeedInfo]?
     let refused: [RefusedFeed]?
     let missing: [String]?
+}
+
+struct LoadedFeedInfo: Codable, Identifiable {
+    var id: String { feedId ?? UUID().uuidString }
+    let feedId: String?
+    let indicators: Int?
+    let ageDays: Int?
+    let stale: Bool?
+    let revision: String?
+    let fetchedUtc: String?
+    let checkedUtc: String?
+
+    enum CodingKeys: String, CodingKey {
+        case indicators, stale, revision
+        case feedId = "id"
+        case ageDays = "age_days"
+        case fetchedUtc = "fetched_utc"
+        case checkedUtc = "checked_utc"
+    }
 }
 
 struct RefusedFeed: Codable, Identifiable {
