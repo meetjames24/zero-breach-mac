@@ -5,7 +5,7 @@
 <h1 align="center">Zero Breach for macOS</h1>
 
 <p align="center">
-  <strong>Native SwiftUI macOS app for mercenary spyware triage, self-updating threat intelligence, and active exploit defense.</strong>
+  <strong>A calm, native SwiftUI Mac app for offline spyware checks, self-updating threat &amp; exploit lists, and clear plain-English reports.</strong>
 </p>
 
 <p align="center">
@@ -15,21 +15,26 @@
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/macOS-14.0%2B-0A84FF?style=flat-square&logo=apple" />
   <img alt="Swift" src="https://img.shields.io/badge/SwiftUI-Native-F05138?style=flat-square&logo=swift" />
-  <img alt="License" src="https://img.shields.io/badge/License-Apache%202.0-2EA043?style=flat-square" />
+  <img alt="No AI Required" src="https://img.shields.io/badge/AI%20%2F%20Claude%20CLI-Not%20Required-8B5CF6?style=flat-square" />
   <img alt="Scans" src="https://img.shields.io/badge/Scans-Read--Only%20%26%20Offline-00B4D8?style=flat-square" />
+  <img alt="License" src="https://img.shields.io/badge/License-Apache%202.0-2EA043?style=flat-square" />
 </p>
 
 ---
 
-## Overview
+## Why Zero Breach for macOS?
 
-**Zero Breach for macOS** turns the command-line [Zero Breach Toolkit](https://github.com/interplains/Zero-Breach-Toolkit) into a fast, native macOS application (`Zero Breach.app`) with full feature parity, a modern dark-mode SwiftUI interface, and built-in **self-updating threat & exploit defense**:
+**Zero Breach for macOS** wraps the command-line [Zero Breach Toolkit](https://github.com/interplains/Zero-Breach-Toolkit) in a modern, approachable native macOS app (`Zero Breach.app`) designed for everyday users and security researchers alike:
 
+- **No AI, No Claude CLI, No API Keys:** 100% standalone native SwiftUI app running locally on your Mac.
+- **Simple 3-Step Flow:** Guided Home screen walks you through updating threat lists, running an offline check, and reading your plain-English report.
+- **Polished Glass UI & Live Scan Animations:** Layered glass card surfaces with smooth mouseover physics, per-mode colored scan cards, and a live animated aurora window background while scanning is in progress.
 - **100% Read-Only & Offline Scans:** Never modifies source evidence or system settings, and never contacts indicator addresses during scans.
-- **Full Toolkit Parity:** Quick, Standard, Full, Browser-only, Targeted File/Folder/USB, and Phone (iPhone Backup, AndroidQF, iOS Filesystem, iOS Sysdiagnose, and Guided Android USB Collection) scans.
-- **Self-Updating Threat Intelligence:** Automatically refreshes and SHA-256 verifies **29 threat intelligence feeds (13,131+ IOCs)** from Amnesty International, The Citizen Lab, MVT, and ECHAP (Daily, Weekly, or Manual), plus 1-click upstream Toolkit engine updates.
-- **Active Exploit & Zero-Day Defense (CISA KEV):** Tracks the official **CISA Known Exploited Vulnerabilities (KEV)** catalog filtered for **Apple (macOS, iOS, WebKit, Safari)** and major browsers (**Chrome, Firefox**), surfacing active real-world exploits and immediate remediation steps.
-- **Local macOS Security Posture Audit:** Offline checks for **Full Disk Access, System Integrity Protection (SIP), Gatekeeper, FileVault, Application Firewall, XProtect definitions, Lockdown Mode**, and pending macOS security updates.
+- **Self-Updating Threat & Exploit Defense:**
+  - Automatically refreshes and SHA-256 verifies **29 spyware indicator feeds (13,131+ IOCs)** from Amnesty International, The Citizen Lab, MVT, and ECHAP (Daily, Weekly, or Manual).
+  - Live searchable **CISA Known Exploited Vulnerabilities (KEV)** feed filtered for **Apple (macOS, iOS, WebKit, Safari)** and major browsers (**Chrome, Firefox**).
+  - 1-click upstream **Toolkit Self-Updater** for new spyware rules and modules.
+- **Clear, Well-Formatted Reports:** Plain-English *"What Was Checked & Found"* breakdown, grouped coverage gaps with 1-click fixes, plus **Print / Open Styled HTML (PDF-ready)**, **Markdown (`.md`)**, **Privacy-Safe Share Summary (`_share.json`)**, `.txt`, and `.json` exports.
 
 > **Important:** A clean scan result is **never** proof that a device is spyware-free. If you believe you are being actively targeted, contact the [Access Now Digital Security Helpline](https://www.accessnow.org/help/) (free, 24/7) or [Amnesty International Security Lab](https://securitylab.amnesty.org/get-help/) directly.
 
@@ -37,37 +42,37 @@
 
 ## Screenshots
 
-### Dashboard
-Unified view of cached threat indicators, macOS defense score, latest scan status, quick-launch checks, and recent actively exploited Apple & browser CVEs.
-![Dashboard](docs/screenshots/01-dashboard.png)
+### Home — 3 Easy Steps
+Calm guided checklist walking you through updating spyware & exploit lists, running an offline check, and opening your plain-English report — paired with an animated Mac Defense score ring and quick-glance status bar.
+![Home](docs/screenshots/01-dashboard.png)
 
-### Run Scan (All Modes + Live Console)
-Run Quick, Standard, Full, Browser-Only, Targeted, or Phone/Backup scans (including encrypted iPhone backups and guided Android USB acquisition) with scope preview (`--preview`), live streaming output, and graceful stop/cancel.
-![Run Scan](docs/screenshots/02-run-scan.png)
+### Check Device — Styled Scan Mode Cards & Animated Scanning Backdrop
+Choose between **Quick Scan**, **Standard Scan**, **Full Scan**, **Browsers Only**, **Targeted Files / Folders**, or **Phone / Backup** (iPhone backups, encrypted backups, AndroidQF, iOS filesystems, sysdiagnose, and guided Android USB acquisition). Cards feature distinct color accents, glowing icon badges, and mouseover lift animations; the window background animates with a live aurora & radar sweep while scanning, and technical logs stay neatly tucked away unless expanded.
+![Check Device](docs/screenshots/02-run-scan.png)
 
-### Findings & Reports
-Structured report viewer with color-coded verdicts, mandatory disclosures (`must_relay`), inert evidence-graded findings, coverage gaps (`not_checked`), module breakdowns, scan history, and 1-click export for **Safe Share Summaries** (`--share-json`), full `.json`, and `.txt`.
-![Findings & Reports](docs/screenshots/03-findings-reports.png)
+### Reports — Clear "What Was Checked & Found" Breakdown
+Plain-English summary of what was checked and found, 4-metric visual bar, grouped *"Why Some Areas Were Skipped"* cards with a 1-click **Grant Full Disk Access** button, mandatory disclosures, scan history, and 1-click **Print / Open HTML** & **Export Report** menu (HTML, Markdown, Safe Share Summary, `.txt`, `.json`).
+![Reports](docs/screenshots/03-findings-reports.png)
 
-### Self-Updating Threat Indicator Feeds
-Inspect all 29 cached feeds (NSO Pegasus, Intellexa Predator, Candiru, Paragon Graphite, QuaDream KingSpawn, Operation Triangulation, Stalkerware, and more) with SHA-256 verification, Pinned vs. Upstream Latest updates, and configurable auto-update scheduling.
-![Threat Indicator Feeds](docs/screenshots/04-threat-intel-feeds.png)
+### Updates & Exploits — Self-Updating Spyware Feeds
+All 29 verified Amnesty, Citizen Lab, MVT, and ECHAP feeds (13,131+ indicators including NSO Pegasus, Intellexa Predator, Candiru, Paragon Graphite, QuaDream KingSpawn, Operation Triangulation, and Stalkerware) with SHA-256 verification, Pinned vs. Upstream Latest updates, and configurable auto-update scheduling.
+![Spyware Indicator Feeds](docs/screenshots/04-threat-intel-feeds.png)
 
-### Active Exploits & Zero-Day Advisories (CISA KEV)
-Live searchable feed of actively exploited Apple (macOS/iOS/WebKit/Safari) and browser (Chrome/Firefox) vulnerabilities from the CISA KEV catalog, showing exact defense and patching actions.
+### Updates & Exploits — Active Apple & Browser Zero-Days (CISA KEV)
+Live searchable catalog of actively exploited real-world vulnerabilities targeting macOS, iOS, WebKit, Safari, Chrome, and Firefox, showing exact defense and patching actions.
 ![Active Exploits KEV](docs/screenshots/05-active-exploits-kev.png)
 
-### Mac Defense & Exploit Hardening
-Offline audit of macOS security controls with 1-click links to System Settings panes, Apple Software Update checks, and the browser ad-blocking/malvertising test.
-![Mac Defense](docs/screenshots/06-mac-defense.png)
+### Mac Protection — Local Security Posture & Hardening
+Offline audit of **Full Disk Access**, **System Integrity Protection (SIP)**, **Gatekeeper**, **FileVault**, **Application Firewall**, **XProtect definitions**, and **Lockdown Mode**, with 1-click links to System Settings, an Apple Software Update checker, and the browser ad-blocking test.
+![Mac Protection](docs/screenshots/06-mac-defense.png)
 
-### Emergency Helplines & Phone Preparation Guides
-Built-in helpline directory, step-by-step iPhone and Android preparation guides (`--phone-guide`), and the full Zero Breach Toolkit contract (`--describe`).
-![Guides & Help](docs/screenshots/07-guides-help.png)
+### Help & Guides — Helplines, Phone Prep & Toolkit Contract
+Built-in emergency helpline directory, step-by-step iPhone and Android preparation guides (`--phone-guide`), and the full Zero Breach Toolkit contract (`--describe`).
+![Help & Guides](docs/screenshots/07-guides-help.png)
 
 ---
 
-## Features at a Glance
+## Feature Matrix
 
 | Capability | Details |
 | :--- | :--- |
@@ -75,9 +80,9 @@ Built-in helpline directory, step-by-step iPhone and Android preparation guides 
 | **Targeted Scans** | Pick any local file, folder, USB drive, download, or browser profile (`--scan-type targeted`) |
 | **Phone Forensics** | iPhone local backups (including encrypted backups via private stdin password), AndroidQF collections, iOS extracted filesystems, iOS sysdiagnose archives, and guided Android USB collection |
 | **Threat Intel Self-Update** | Auto-updating 29 feeds (`--update` / `--latest`) with SHA-256 pinning + upstream `Zero-Breach-Toolkit` git self-updater |
-| **Exploit Awareness** | Official CISA Known Exploited Vulnerabilities (KEV) feed filtered for Apple & browsers |
+| **Exploit Defense** | Official CISA Known Exploited Vulnerabilities (KEV) feed filtered for Apple & major browsers |
 | **macOS Hardening Audit** | Full Disk Access, SIP, Gatekeeper, FileVault, Firewall, XProtect, Lockdown Mode, Software Update |
-| **Privacy-First Reporting** | Exports minimal sharing summaries (`--share-json`) without paths, messages, or IOC values; treats all evidence text as inert data |
+| **Formatted Reports** | Plain-English in-app breakdown + print/PDF-styled HTML, Markdown (`.md`), Privacy-Safe Share Summary (`_share.json`), `.txt`, and `.json` |
 
 ---
 
@@ -114,9 +119,9 @@ open "../Zero Breach.app"
 
 ### Granting Full Disk Access (Recommended)
 To allow `Zero Breach.app` to inspect Safari history, cookies, tabs, and protected system records without coverage gaps:
-1. Open **System Settings → Privacy & Security → Full Disk Access** (or click **Open Settings** inside the app's Dashboard banner).
+1. Open **System Settings → Privacy & Security → Full Disk Access** (or click **Grant Full Disk Access** inside the app).
 2. Click **+** and add `Zero Breach.app`.
-3. Re-run a scan.
+3. Re-run a check.
 
 ---
 
@@ -130,6 +135,6 @@ To allow `Zero Breach.app` to inspect Safari history, cookies, tabs, and protect
 
 ## License & Attribution
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for full attribution and non-affiliation details.
 
-Built as a native macOS GUI wrapper around **[Zero Breach Toolkit](https://github.com/interplains/Zero-Breach-Toolkit)** by archivegenocide, incorporating public threat intelligence feeds from Amnesty International, The Citizen Lab, MVT (Mobile Verification Toolkit), ECHAP, and the CISA Known Exploited Vulnerabilities Catalog.
+`zero-breach-mac` is an **independent community macOS GUI** built around **[Zero Breach Toolkit](https://github.com/interplains/Zero-Breach-Toolkit)** by archivegenocide. It is not officially affiliated with or endorsed by archivegenocide / interplains, Amnesty International, The Citizen Lab, Access Now, MVT, ECHAP, CISA, or Apple Inc.
