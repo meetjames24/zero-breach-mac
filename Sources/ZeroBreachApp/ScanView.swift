@@ -72,41 +72,19 @@ struct ScanView: View {
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
                 }
 
-                // Mode Picker Grid with Glass Hover Cards
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    ForEach(ScanMode.allCases) { mode in
-                        let selected = (config.mode == mode)
-                        Button {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
+                // Mode Picker Grid with Rich Per-Mode Styled & Animated Cards
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
+                    ForEach(Array(ScanMode.allCases.enumerated()), id: \.element.id) { index, mode in
+                        ScanModeCard(
+                            mode: mode,
+                            isSelected: config.mode == mode,
+                            disabled: runner.isScanning,
+                            index: index
+                        ) {
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.76)) {
                                 config.mode = mode
                             }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    Image(systemName: mode.icon)
-                                        .font(.title3)
-                                        .foregroundStyle(selected ? .cyan : .teal)
-                                    Spacer()
-                                    if selected {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(.cyan)
-                                    }
-                                }
-                                Text(mode.rawValue)
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(.primary)
-                                Text(mode.subtitle)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
-                            .glassCard(accent: .teal, cornerRadius: 14, interactive: !runner.isScanning, isSelected: selected)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(runner.isScanning)
                     }
                 }
 
@@ -461,6 +439,156 @@ struct ScanView: View {
         case 2: return .red
         case 3: return .orange
         default: return .secondary
+        }
+    }
+}
+
+// MARK: - Rich Animated Scan Mode Card
+
+private struct ScanModeCard: View {
+    let mode: ScanMode
+    let isSelected: Bool
+    let disabled: Bool
+    let index: Int
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    private var accent: Color {
+        switch mode {
+        case .quick: return Color(red: 0.08, green: 0.80, blue: 0.86)
+        case .standard: return Color(red: 0.22, green: 0.56, blue: 0.98)
+        case .full: return Color(red: 0.58, green: 0.42, blue: 0.98)
+        case .browser: return Color(red: 0.14, green: 0.78, blue: 0.62)
+        case .targeted: return Color(red: 0.98, green: 0.62, blue: 0.20)
+        case .phone: return Color(red: 0.95, green: 0.36, blue: 0.62)
+        }
+    }
+
+    private var badgeText: String {
+        switch mode {
+        case .quick: return "~2 min"
+        case .standard: return "Recommended"
+        case .full: return "Deepest"
+        case .browser: return "Web & Apps"
+        case .targeted: return "Custom"
+        case .phone: return "iOS · Android"
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .topLeading) {
+                // Layered Glass + Corner Radial Accent Glow
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.white.opacity(isSelected ? 0.085 : (isHovered ? 0.070 : 0.042)))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                accent.opacity(isSelected ? 0.30 : (isHovered ? 0.19 : 0.08)),
+                                accent.opacity(0.0)
+                            ],
+                            center: .topLeading,
+                            startRadius: 5,
+                            endRadius: 190
+                        )
+                    )
+                // Subtle top specular highlight
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(isHovered || isSelected ? 0.10 : 0.04), .clear],
+                            startPoint: .top,
+                            endPoint: .center
+                        )
+                    )
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center) {
+                        // Glowing Icon Container
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [accent.opacity(isSelected || isHovered ? 0.95 : 0.75), accent.opacity(0.45)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 36, height: 36)
+                                .shadow(color: accent.opacity(isSelected || isHovered ? 0.45 : 0.15), radius: 8, y: 3)
+                            Image(systemName: mode.icon)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .scaleEffect(isHovered ? 1.10 : 1.0)
+                        .rotationEffect(.degrees(isHovered ? -4 : 0))
+                        .animation(.spring(response: 0.28, dampingFraction: 0.68), value: isHovered)
+
+                        Spacer()
+
+                        HStack(spacing: 6) {
+                            Text(badgeText)
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(accent.opacity(isSelected ? 0.28 : 0.15), in: Capsule())
+                                .foregroundStyle(isSelected ? .white : accent)
+
+                            if isSelected {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 16))
+                                    .foregroundStyle(accent)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(mode.rawValue)
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.primary)
+                        Text(mode.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                .padding(16)
+            }
+            .frame(maxWidth: .infinity, minHeight: 122, alignment: .topLeading)
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                isSelected ? accent.opacity(0.95) : (isHovered ? accent.opacity(0.60) : Color.white.opacity(0.14)),
+                                isSelected ? accent.opacity(0.35) : (isHovered ? accent.opacity(0.18) : Color.white.opacity(0.04))
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: isSelected ? 1.75 : 1
+                    )
+            )
+            .shadow(
+                color: isSelected ? accent.opacity(0.28) : (isHovered ? accent.opacity(0.22) : Color.black.opacity(0.24)),
+                radius: isSelected || isHovered ? 18 : 8,
+                x: 0,
+                y: isSelected || isHovered ? 7 : 3
+            )
+            .scaleEffect(isHovered ? 1.024 : 1.0)
+            .animation(.spring(response: 0.28, dampingFraction: 0.74), value: isHovered)
+            .animation(.spring(response: 0.32, dampingFraction: 0.78), value: isSelected)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .onHover { hovering in
+            if !disabled {
+                isHovered = hovering
+            }
         }
     }
 }
