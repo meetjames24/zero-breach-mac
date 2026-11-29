@@ -150,8 +150,8 @@ struct ThreatIntelView: View {
                                     .foregroundStyle(.teal)
                             }
                         }
-                        .padding(10)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                        .padding(12)
+                        .glassCard(accent: .teal, cornerRadius: 10, interactive: true)
                     }
                 }
             }
@@ -245,9 +245,9 @@ struct ThreatIntelView: View {
                         }
                         .padding(.top, 2)
                     }
-                    .padding(12)
+                    .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+                    .glassCard(accent: .orange, cornerRadius: 12, interactive: true)
                 }
             }
         }
@@ -314,8 +314,8 @@ struct ThreatIntelView: View {
                     .buttonStyle(.bordered)
                 }
             }
-            .padding(14)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .padding(16)
+            .glassCard(accent: .teal, cornerRadius: 14)
 
             if !defense.toolkitUpdateLog.isEmpty {
                 Text(defense.toolkitUpdateLog)

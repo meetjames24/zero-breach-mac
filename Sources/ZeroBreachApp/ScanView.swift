@@ -72,9 +72,10 @@ struct ScanView: View {
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
                 }
 
-                // Mode Picker Grid
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                // Mode Picker Grid with Glass Hover Cards
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     ForEach(ScanMode.allCases) { mode in
+                        let selected = (config.mode == mode)
                         Button {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
                                 config.mode = mode
@@ -84,30 +85,25 @@ struct ScanView: View {
                                 HStack {
                                     Image(systemName: mode.icon)
                                         .font(.title3)
-                                        .foregroundStyle(config.mode == mode ? .white : .teal)
+                                        .foregroundStyle(selected ? .cyan : .teal)
                                     Spacer()
-                                    if config.mode == mode {
+                                    if selected {
                                         Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(.cyan)
                                     }
                                 }
                                 Text(mode.rawValue)
                                     .font(.subheadline.bold())
-                                    .foregroundStyle(config.mode == mode ? .white : .primary)
+                                    .foregroundStyle(.primary)
                                 Text(mode.subtitle)
                                     .font(.caption2)
-                                    .foregroundStyle(config.mode == mode ? .white.opacity(0.88) : .secondary)
+                                    .foregroundStyle(.secondary)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
-                            .padding(12)
-                            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-                            .background(
-                                config.mode == mode
-                                    ? AnyShapeStyle(LinearGradient(colors: [.blue, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    : AnyShapeStyle(.regularMaterial),
-                                in: RoundedRectangle(cornerRadius: 12)
-                            )
+                            .padding(14)
+                            .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
+                            .glassCard(accent: .teal, cornerRadius: 14, interactive: !runner.isScanning, isSelected: selected)
                         }
                         .buttonStyle(.plain)
                         .disabled(runner.isScanning)
@@ -174,7 +170,7 @@ struct ScanView: View {
                     .padding(.top, 8)
                 }
                 .padding(14)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .glassCard(accent: .teal, cornerRadius: 12)
 
                 // Action Bar
                 HStack(spacing: 14) {
@@ -194,12 +190,8 @@ struct ScanView: View {
                             }
                         } label: {
                             Label("Start \(config.mode.rawValue)", systemImage: "play.fill")
-                                .font(.headline)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 5)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.teal)
+                        .buttonStyle(GlowButtonStyle())
                         .disabled(!runner.toolkitAvailable)
 
                         if runner.currentReport != nil {
@@ -258,7 +250,7 @@ struct ScanView: View {
                     }
                 }
                 .padding(14)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .glassCard(accent: .teal, cornerRadius: 12)
             }
             .padding(24)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: runner.isScanning)

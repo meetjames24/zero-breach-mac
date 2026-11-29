@@ -224,11 +224,13 @@ private struct ScreenshotShell<Content: View>: View {
 
             Divider()
 
-            content()
-                .environmentObject(runner)
-                .environmentObject(defense)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(nsColor: .underPageBackgroundColor))
+            ZStack {
+                AmbientWindowBackground(isScanning: selected == .scan)
+                content()
+                    .environmentObject(runner)
+                    .environmentObject(defense)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .preferredColorScheme(.dark)
     }

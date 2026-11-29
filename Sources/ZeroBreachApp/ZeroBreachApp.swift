@@ -79,23 +79,27 @@ struct ContentView: View {
                 .padding(.bottom, 12)
             }
         } detail: {
-            Group {
-                switch selection {
-                case .dashboard:
-                    DashboardView(selection: $selection, scanConfig: $scanConfig)
-                case .scan:
-                    ScanView(config: $scanConfig, selection: $selection)
-                case .reports:
-                    ReportsView()
-                case .updates:
-                    ThreatIntelView()
-                case .defense:
-                    MacDefenseView()
-                case .help:
-                    HelpGuidesView()
+            ZStack {
+                AmbientWindowBackground(isScanning: runner.isScanning)
+                Group {
+                    switch selection {
+                    case .dashboard:
+                        DashboardView(selection: $selection, scanConfig: $scanConfig)
+                    case .scan:
+                        ScanView(config: $scanConfig, selection: $selection)
+                    case .reports:
+                        ReportsView()
+                    case .updates:
+                        ThreatIntelView()
+                    case .defense:
+                        MacDefenseView()
+                    case .help:
+                        HelpGuidesView()
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .preferredColorScheme(.dark)
         }
     }
 

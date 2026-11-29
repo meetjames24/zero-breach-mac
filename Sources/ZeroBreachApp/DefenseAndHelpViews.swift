@@ -64,7 +64,7 @@ struct MacDefenseView: View {
                             }
                         }
                         .padding(14)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .glassCard(accent: color(for: item.status), cornerRadius: 12, interactive: true)
                     }
                 }
 
@@ -97,8 +97,8 @@ struct MacDefenseView: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
-                .padding(14)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding(16)
+                .glassCard(accent: .blue, cornerRadius: 14)
 
                 // Browser Ad-Blocking Test (from Zero Breach menu)
                 HStack(spacing: 14) {
@@ -120,8 +120,8 @@ struct MacDefenseView: View {
                     }
                     .buttonStyle(.bordered)
                 }
-                .padding(14)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding(16)
+                .glassCard(accent: .blue, cornerRadius: 14)
             }
             .padding(24)
         }
@@ -242,7 +242,7 @@ struct HelpGuidesView: View {
             }
         }
         .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .glassCard(accent: .pink, cornerRadius: 12, interactive: true)
     }
 
     private func guideTextView(title: String, text: String) -> some View {

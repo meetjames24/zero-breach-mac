@@ -56,15 +56,11 @@ struct DashboardView: View {
                         }
                     } label: {
                         Label("Start a Check", systemImage: "play.fill")
-                            .font(.headline)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.teal)
+                    .buttonStyle(GlowButtonStyle())
                 }
                 .padding(24)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                .glassCard(accent: .teal, cornerRadius: 18, tintOpacity: 0.05)
 
                 // Super Simple 3-Step Vertical Checklist
                 VStack(alignment: .leading, spacing: 14) {
@@ -185,7 +181,7 @@ struct DashboardView: View {
                 .disabled(disabled)
         }
         .padding(16)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .glassCard(accent: isDone ? .green : .teal, cornerRadius: 14, interactive: true)
     }
 
     private func miniPill(icon: String, color: Color, title: String, subtitle: String, action: @escaping () -> Void) -> some View {
@@ -204,7 +200,7 @@ struct DashboardView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .glassCard(accent: color, cornerRadius: 12, interactive: true)
         }
         .buttonStyle(.plain)
     }
