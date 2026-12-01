@@ -8,6 +8,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case reports = "Reports"
     case updates = "Updates & Exploits"
     case defense = "Mac Protection"
+    case usbGuard = "USB & Keyboard Guard"
     case help = "Help & Guides"
 
     var id: String { rawValue }
@@ -19,6 +20,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .reports: return "doc.richtext.fill"
         case .updates: return "arrow.triangle.2.circlepath.circle.fill"
         case .defense: return "lock.shield.fill"
+        case .usbGuard: return "keyboard.fill"
         case .help: return "lifepreserver.fill"
         }
     }

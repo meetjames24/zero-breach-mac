@@ -5,7 +5,7 @@
 <h1 align="center">Zero Breach for macOS</h1>
 
 <p align="center">
-  <strong>A calm, native SwiftUI Mac app for offline spyware checks, self-updating threat &amp; exploit lists, and clear plain-English reports.</strong>
+  <strong>A calm, native SwiftUI Mac app for offline spyware checks, USB Rubber Ducky &amp; BadUSB alerts, self-updating threat &amp; exploit lists, and clear plain-English reports.</strong>
 </p>
 
 <p align="center">
@@ -40,6 +40,29 @@
 
 ---
 
+## New: USB & Keyboard Guard (Rubber Ducky & BadUSB defense)
+
+A USB Rubber Ducky looks like a flash drive, tells your Mac it's a keyboard, and types a malicious script in about three seconds. Bash Bunny, Flipper Zero, O.MG cables and cheap Digispark/Pico boards all do the same thing. **Zero Breach now shows you everything that can type on your Mac and warns you the moment something new plugs in.**
+
+<p align="center">
+  <img src="docs/screenshots/closeups/alert-popup.png" alt="Zero Breach Guard alert: unusual device connected" width="440" />
+</p>
+
+- **Live alerts within about a second.** A tiny menu bar helper (*Zero Breach Guard*) starts at login and pops up a warning when a new keyboard-type device connects, even while Zero Breach itself is closed.
+- **Spots the attack-tool fingerprints.** One device that's a keyboard *and* a storage drive or network adapter (Bash Bunny, Flipper Zero), a keyboard with a hobby-board programming port (Arduino, Teensy, Pico), a device that plugs in while your screen is locked, or a new wired network connection appearing at the same moment.
+- **Can't be talked into trusting itself.** The alert has no "Trust" button, so a fake keyboard can't press Return to approve itself. You trust your own keyboards in the app, with the mouse.
+- **Never sees what you type.** It reads device descriptions from macOS only. No keystroke logging, no Input Monitoring permission, nothing leaves your Mac.
+
+![Flagged keyboard next to a trusted Magic Keyboard](docs/screenshots/closeups/flagged-devices.png)
+
+![Unusual device banner and background protection switch](docs/screenshots/closeups/guard-status.png)
+
+![Recent alerts timeline](docs/screenshots/closeups/recent-alerts.png)
+
+> Honest limits: an alert can't stop a device that has already started typing, and devices can fake their name and maker. Blocking unapproved keyboards and catching robot-speed typing are next on the roadmap.
+
+---
+
 ## Screenshots
 
 ### Home — 3 Easy Steps
@@ -66,6 +89,10 @@ Live searchable catalog of actively exploited real-world vulnerabilities targeti
 Offline audit of **Full Disk Access**, **System Integrity Protection (SIP)**, **Gatekeeper**, **FileVault**, **Application Firewall**, **XProtect definitions**, and **Lockdown Mode**, with 1-click links to System Settings, an Apple Software Update checker, and the browser ad-blocking test.
 ![Mac Protection](docs/screenshots/06-mac-defense.png)
 
+### USB & Keyboard Guard — Everything That Can Type on Your Mac
+Every connected keyboard, mouse and input device with a plain-English risk label, trusted-keyboard list, alert history, paired Bluetooth keyboards and the on/off switch for background alerts.
+![USB & Keyboard Guard](docs/screenshots/08-usb-keyboard-guard.png)
+
 ### Help & Guides — Helplines, Phone Prep & Toolkit Contract
 Built-in emergency helpline directory, step-by-step iPhone and Android preparation guides (`--phone-guide`), and the full Zero Breach Toolkit contract (`--describe`).
 ![Help & Guides](docs/screenshots/07-guides-help.png)
@@ -81,6 +108,7 @@ Built-in emergency helpline directory, step-by-step iPhone and Android preparati
 | **Phone Forensics** | iPhone local backups (including encrypted backups via private stdin password), AndroidQF collections, iOS extracted filesystems, iOS sysdiagnose archives, and guided Android USB collection |
 | **Threat Intel Self-Update** | Auto-updating 29 feeds (`--update` / `--latest`) with SHA-256 pinning + upstream `Zero-Breach-Toolkit` git self-updater |
 | **Exploit Defense** | Official CISA Known Exploited Vulnerabilities (KEV) feed filtered for Apple & major browsers |
+| **USB & Keyboard Guard** | Live alerts for new keyboard-type devices (USB Rubber Ducky, Bash Bunny, Flipper Zero, O.MG, Digispark/Pico), composite keyboard + storage/network detection, screen-locked and new-network-adapter signals, trusted keyboards, alert history, paired Bluetooth keyboard audit |
 | **macOS Hardening Audit** | Full Disk Access, SIP, Gatekeeper, FileVault, Firewall, XProtect, Lockdown Mode, Software Update |
 | **Formatted Reports** | Plain-English in-app breakdown + print/PDF-styled HTML, Markdown (`.md`), Privacy-Safe Share Summary (`_share.json`), `.txt`, and `.json` |
 
@@ -129,6 +157,7 @@ To allow `Zero Breach.app` to inspect Safari history, cookies, tabs, and protect
 
 - **Strict separation of offline vs. online operations:** Scans run strictly offline under Zero Breach Toolkit's network guard. Network access occurs only when you explicitly run or schedule Threat Intel updates, Toolkit self-updates, or CISA KEV refreshes.
 - **No indicator resolution:** Matched domains, URLs, and file paths are rendered strictly as non-clickable text and are never visited, resolved, or executed.
+- **No keystroke access:** USB & Keyboard Guard reads device descriptions from the macOS I/O Registry only. It never opens or monitors a keyboard, needs no Input Monitoring permission, and stores only device names, IDs and alert reasons locally in `~/Library/Application Support/ZeroBreachApp`.
 - **No credential logging:** Encrypted iPhone/Android backup passwords are requested in a native `SecureField` and piped privately to `stdin` — never passed as command-line arguments or written to logs.
 
 ---

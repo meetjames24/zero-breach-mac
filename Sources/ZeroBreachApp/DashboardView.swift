@@ -13,7 +13,9 @@ struct DashboardView: View {
     }
 
     var totalPosture: Int {
-        max(defense.postureItems.count, 1)
+        // "Unknown" items (e.g. settings macOS won't let us read) can't be fixed in-app,
+        // so they don't count against the score.
+        max(defense.postureItems.filter { $0.status != .unknown }.count, 1)
     }
 
     var body: some View {

@@ -1,12 +1,29 @@
 import SwiftUI
+import GuardCore
 
 @main
 struct ZeroBreachMacApp: App {
     @StateObject private var runner = ToolkitRunner()
     @StateObject private var defense = DefenseEngine()
+    @StateObject private var deviceGuard = DeviceGuard()
 
     init() {
         let args = CommandLine.arguments
+        if args.contains("--device-inventory") {
+            // Debug aid: print the read-only input-device inventory and exit.
+            let result = DeviceInventory.scan()
+            for d in result.devices {
+                let f = d.facts
+                print("[\(d.assessment.level.label)] \(f.name) · \(f.transportLabel) · roles: \(f.roles.sorted().map(\.rawValue).joined(separator: ", ")) · usb: \(f.usbInterfaces.sorted().map(\.rawValue).joined(separator: ", "))")
+                for r in d.assessment.reasons { print("    - \(r)") }
+            }
+            print("Hidden built-in sensors: \(result.hiddenSystemSensors)")
+            print("Paired Bluetooth keyboards: \(result.bluetoothReadFailed ? "unreadable" : result.pairedBluetoothKeyboards.map(\.name).joined(separator: ", "))")
+            for item in DevicePosture.items(from: result, isAppleSilicon: DeviceInventory.isAppleSilicon, backgroundStatus: .notRegistered) {
+                print("Posture [\(item.status.rawValue)] \(item.title): \(item.detail)")
+            }
+            exit(0)
+        }
         if let idx = args.firstIndex(of: "--capture-screenshots"), idx + 1 < args.count {
             let outDir = args[idx + 1]
             let app = NSApplication.shared
@@ -24,9 +41,11 @@ struct ZeroBreachMacApp: App {
             ContentView()
                 .environmentObject(runner)
                 .environmentObject(defense)
+                .environmentObject(deviceGuard)
                 .frame(minWidth: 980, minHeight: 660)
                 .onAppear {
                     defense.attach(runner: runner)
+                    Task { await deviceGuard.refresh() }
                 }
         }
         .windowStyle(.titleBar)
@@ -40,7 +59,8 @@ struct ZeroBreachMacApp: App {
 struct ContentView: View {
     @EnvironmentObject var runner: ToolkitRunner
     @EnvironmentObject var defense: DefenseEngine
-    @State private var selection: SidebarItem = .dashboard
+    @EnvironmentObject var deviceGuard: DeviceGuard
+    @State private var selection: SidebarItem = CommandLine.arguments.contains("--open-guard") ? .usbGuard : .dashboard
     @State private var scanConfig = ScanConfiguration()
 
     var body: some View {
@@ -93,6 +113,8 @@ struct ContentView: View {
                         ThreatIntelView()
                     case .defense:
                         MacDefenseView()
+                    case .usbGuard:
+                        GuardView()
                     case .help:
                         HelpGuidesView()
                     }
@@ -100,6 +122,10 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .preferredColorScheme(.dark)
+            .onReceive(DistributedNotificationCenter.default().publisher(for: GuardNotifications.showGuardPage)) { _ in
+                selection = .usbGuard
+                NSApp.activate(ignoringOtherApps: true)
+            }
         }
     }
 
@@ -110,6 +136,7 @@ struct ContentView: View {
         case .reports: return .indigo
         case .updates: return .orange
         case .defense: return .green
+        case .usbGuard: return .purple
         case .help: return .pink
         }
     }
@@ -141,6 +168,16 @@ struct ContentView: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.yellow.opacity(0.85), in: Capsule())
+            }
+        case .usbGuard:
+            let flagged = deviceGuard.result.devicesNeedingAttention.count + deviceGuard.unreadAlertCount
+            if flagged > 0 {
+                Text("\(flagged)")
+                    .font(.caption2.bold())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.red.opacity(0.85), in: Capsule())
             }
         case .reports:
             if !runner.savedReports.isEmpty {

@@ -59,6 +59,7 @@ final class ToolkitRunner: ObservableObject {
             // Bundled inside Resources
             Bundle.main.resourceURL?.appendingPathComponent("Zero-Breach-Toolkit").path ?? "",
             // Common local paths
+            NSHomeDirectory() + "/Zero Breach/Zero-Breach-Toolkit",
             NSHomeDirectory() + "/Downloads/zerobreach/Zero-Breach-Toolkit",
             NSHomeDirectory() + "/Downloads/Zero-Breach-Toolkit",
             NSHomeDirectory() + "/Downloads/Zero-Breach-Toolkit-main"

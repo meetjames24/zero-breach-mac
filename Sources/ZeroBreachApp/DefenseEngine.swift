@@ -1,5 +1,7 @@
 import Foundation
 import AppKit
+import ServiceManagement
+import GuardCore
 
 @MainActor
 final class DefenseEngine: ObservableObject {
@@ -369,6 +371,13 @@ final class DefenseEngine: ObservableObject {
                     detail: ldmOn ? "Enabled — extreme zero-click exploit hardening active." : "Off (standard mode). Recommended if you believe you may be targeted by mercenary spyware.",
                     recommendation: "High-risk users can enable Lockdown Mode in Privacy & Security.",
                     settingsURL: "x-apple.systempreferences:com.apple.preference.security?LockdownMode"
+                ))
+
+                // 8–10. Keyboard-injection exposure (USB Rubber Ducky & BadUSB, Phase 0)
+                results.append(contentsOf: DevicePosture.items(
+                    from: DeviceInventory.scan(),
+                    isAppleSilicon: DeviceInventory.isAppleSilicon,
+                    backgroundStatus: SMAppService.loginItem(identifier: DeviceGuard.helperBundleID).status
                 ))
 
                 continuation.resume(returning: results)

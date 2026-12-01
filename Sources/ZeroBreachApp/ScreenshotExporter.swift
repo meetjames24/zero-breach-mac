@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import GuardCore
 
 @MainActor
 enum ScreenshotExporter {
@@ -103,6 +104,41 @@ enum ScreenshotExporter {
             lastChecked: Date(),
             statusMessage: "Toolkit engine and curated spyware rules are up to date."
         )
+        // USB & Keyboard Guard demo state (fictional devices; never reads this Mac)
+        let builtIn = DeviceFacts(name: "Apple Internal Keyboard / Trackpad", manufacturer: "Apple", vendorID: nil, productID: nil,
+                                  serial: "", transport: "FIFO", builtIn: true,
+                                  roles: [.keyboard, .pointer, .touch, .mediaKeys], usbInterfaces: [])
+        let rogue = DeviceFacts(name: "USB Keyboard", manufacturer: "", vendorID: 0x1A2B, productID: 0x0001,
+                                serial: "", transport: "USB", builtIn: false,
+                                roles: [.keyboard], usbInterfaces: [.hid, .storage])
+        let magic = DeviceFacts(name: "Magic Keyboard", manufacturer: "Apple Inc.", vendorID: 0x05AC, productID: 0x0320,
+                                serial: "F0T3DEM0", transport: "USB", builtIn: false,
+                                roles: [.keyboard, .mediaKeys], usbInterfaces: [.hid])
+        let mouse = DeviceFacts(name: "Wireless Mouse", manufacturer: "Generic", vendorID: 0x2C3D, productID: 0x0042,
+                                serial: "", transport: "Bluetooth Low Energy", builtIn: false,
+                                roles: [.pointer], usbInterfaces: [])
+        let now = Date()
+        var demoDevices = [rogue, magic, mouse, builtIn].map {
+            InputDevice(id: $0.identityKey, facts: $0, assessment: DeviceRiskScorer.assess($0), firstSeen: nil)
+        }
+        demoDevices[0].firstSeen = now.addingTimeInterval(-95)
+        demoDevices[1].firstSeen = now.addingTimeInterval(-86400 * 41)
+        demoDevices[2].firstSeen = now.addingTimeInterval(-86400 * 12)
+        let demoResult = DeviceInventoryResult(devices: demoDevices, pairedBluetoothKeyboards: [], hiddenSystemSensors: 7)
+        let rogueArrival = DeviceRiskScorer.assessArrival(rogue, context: ArrivalContext(isFirstEverSeen: true))!
+        let magicArrival = DeviceRiskScorer.assessArrival(magic, context: ArrivalContext(isFirstEverSeen: true))!
+        let deviceGuard = DeviceGuard(demo: true)
+        deviceGuard.loadDemoState(
+            result: demoResult,
+            trusted: [TrustedDevice(facts: magic, at: now.addingTimeInterval(-86400 * 41))],
+            alerts: [
+                GuardAlert(date: now.addingTimeInterval(-95), facts: rogue, assessment: rogueArrival),
+                GuardAlert(date: now.addingTimeInterval(-86400 * 41), facts: magic, assessment: magicArrival, acknowledged: true)
+            ],
+            backgroundStatus: .enabled,
+            lastRefreshed: now
+        )
+
         defense.postureItems = [
             SecurityPostureItem(id: "fda", title: "Full Disk Access (for Zero Breach)", status: .good, detail: "Granted — Safari history, tabs, cookies, and protected system records can be scanned.", recommendation: "Complete Safari and system record coverage active.", settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"),
             SecurityPostureItem(id: "sip", title: "System Integrity Protection (SIP)", status: .good, detail: "System Integrity Protection status: enabled.", recommendation: "Kernel and system files are protected against tampering.", settingsURL: nil),
@@ -111,35 +147,46 @@ enum ScreenshotExporter {
             SecurityPostureItem(id: "firewall", title: "macOS Application Firewall", status: .good, detail: "Firewall is enabled. (State = 1)", recommendation: "Incoming network connections are filtered.", settingsURL: "x-apple.systempreferences:com.apple.preference.security?Firewall"),
             SecurityPostureItem(id: "xprotect", title: "Apple XProtect Definitions", status: .good, detail: "Installed version: v5305", recommendation: "Keep 'Install Security Responses and system files' enabled in Software Update.", settingsURL: "x-apple.systempreferences:com.apple.Software-Update-Settings.extension"),
             SecurityPostureItem(id: "lockdown", title: "Apple Lockdown Mode", status: .warning, detail: "Off (standard mode). Recommended if you believe you may be targeted by mercenary spyware.", recommendation: "High-risk users can enable Lockdown Mode in Privacy & Security.", settingsURL: "x-apple.systempreferences:com.apple.preference.security?LockdownMode")
-        ]
+        ] + DevicePosture.items(from: demoResult, isAppleSilicon: true, backgroundStatus: .enabled)
 
         let shots: [(String, AnyView)] = [
-            ("01-dashboard.png", AnyView(ScreenshotShell(selected: .dashboard, runner: runner, defense: defense) {
+            ("01-dashboard.png", AnyView(ScreenshotShell(selected: .dashboard, runner: runner, defense: defense, deviceGuard: deviceGuard) {
                 DashboardView(selection: .constant(.dashboard), scanConfig: .constant(ScanConfiguration()))
             })),
-            ("02-run-scan.png", AnyView(ScreenshotShell(selected: .scan, runner: runner, defense: defense) {
+            ("02-run-scan.png", AnyView(ScreenshotShell(selected: .scan, runner: runner, defense: defense, deviceGuard: deviceGuard) {
                 ScanView(config: .constant(ScanConfiguration()), selection: .constant(.scan))
             })),
-            ("03-findings-reports.png", AnyView(ScreenshotShell(selected: .reports, runner: runner, defense: defense) {
+            ("03-findings-reports.png", AnyView(ScreenshotShell(selected: .reports, runner: runner, defense: defense, deviceGuard: deviceGuard) {
                 ReportsView()
             })),
-            ("04-threat-intel-feeds.png", AnyView(ScreenshotShell(selected: .updates, runner: runner, defense: defense) {
+            ("04-threat-intel-feeds.png", AnyView(ScreenshotShell(selected: .updates, runner: runner, defense: defense, deviceGuard: deviceGuard) {
                 ThreatIntelView(initialTab: 0)
             })),
-            ("05-active-exploits-kev.png", AnyView(ScreenshotShell(selected: .updates, runner: runner, defense: defense) {
+            ("05-active-exploits-kev.png", AnyView(ScreenshotShell(selected: .updates, runner: runner, defense: defense, deviceGuard: deviceGuard) {
                 ThreatIntelView(initialTab: 1)
             })),
-            ("06-mac-defense.png", AnyView(ScreenshotShell(selected: .defense, runner: runner, defense: defense) {
+            ("06-mac-defense.png", AnyView(ScreenshotShell(selected: .defense, runner: runner, defense: defense, deviceGuard: deviceGuard) {
                 MacDefenseView()
             })),
-            ("07-guides-help.png", AnyView(ScreenshotShell(selected: .help, runner: runner, defense: defense) {
+            ("07-guides-help.png", AnyView(ScreenshotShell(selected: .help, runner: runner, defense: defense, deviceGuard: deviceGuard) {
                 HelpGuidesView()
+            })),
+            ("08-usb-keyboard-guard.png", AnyView(ScreenshotShell(selected: .usbGuard, runner: runner, defense: defense, deviceGuard: deviceGuard) {
+                GuardView()
             }))
         ]
 
         for (filename, view) in shots {
             renderView(view, size: CGSize(width: 1180, height: 760), to: (outputDir as NSString).appendingPathComponent(filename))
         }
+
+        // Tall renders used for close-up crops (README + promo).
+        renderView(AnyView(ScreenshotShell(selected: .usbGuard, runner: runner, defense: defense, deviceGuard: deviceGuard) {
+            GuardView()
+        }), size: CGSize(width: 1180, height: 1640), to: (outputDir as NSString).appendingPathComponent("tall-usb-keyboard-guard.png"))
+        renderView(AnyView(ScreenshotShell(selected: .defense, runner: runner, defense: defense, deviceGuard: deviceGuard) {
+            MacDefenseView()
+        }), size: CGSize(width: 1180, height: 1500), to: (outputDir as NSString).appendingPathComponent("tall-mac-defense.png"))
     }
 
     private static func renderView(_ view: AnyView, size: CGSize, to path: String) {
@@ -172,6 +219,7 @@ private struct ScreenshotShell<Content: View>: View {
     let selected: SidebarItem
     let runner: ToolkitRunner
     let defense: DefenseEngine
+    let deviceGuard: DeviceGuard
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -229,6 +277,7 @@ private struct ScreenshotShell<Content: View>: View {
                 content()
                     .environmentObject(runner)
                     .environmentObject(defense)
+                    .environmentObject(deviceGuard)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -242,6 +291,7 @@ private struct ScreenshotShell<Content: View>: View {
         case .reports: return .indigo
         case .updates: return .orange
         case .defense: return .green
+        case .usbGuard: return .purple
         case .help: return .pink
         }
     }
