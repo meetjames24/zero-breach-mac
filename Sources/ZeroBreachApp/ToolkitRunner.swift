@@ -53,6 +53,9 @@ final class ToolkitRunner: ObservableObject {
            FileManager.default.fileExists(atPath: (saved as NSString).appendingPathComponent("scan/zero-breach-toolkit.py")) {
             return saved
         }
+        if let installed = BundledEngine.installedToolkitPath() {
+            return installed
+        }
         let candidates: [String] = [
             // Workspace sibling to Zero Breach.app
             Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("Zero-Breach-Toolkit").path,
@@ -74,6 +77,9 @@ final class ToolkitRunner: ObservableObject {
     }
 
     static func detectPythonPath() -> String {
+        if let bundled = BundledEngine.pythonPath() {
+            return bundled
+        }
         let candidates = [
             "/opt/homebrew/bin/python3",
             "/usr/local/bin/python3",
@@ -208,6 +214,7 @@ final class ToolkitRunner: ObservableObject {
         var env = ProcessInfo.processInfo.environment
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONUTF8"] = "1"
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
         process.environment = env
 
         let outPipe = Pipe()
@@ -476,6 +483,9 @@ final class ToolkitRunner: ObservableObject {
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath: exec)
                 proc.arguments = args
+                // Never let Python write cache files into the signed app bundle.
+                proc.environment = ProcessInfo.processInfo.environment
+                    .merging(["PYTHONDONTWRITEBYTECODE": "1"]) { _, new in new }
                 if FileManager.default.fileExists(atPath: workDir) {
                     proc.currentDirectoryURL = URL(fileURLWithPath: workDir)
                 }

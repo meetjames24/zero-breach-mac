@@ -183,6 +183,18 @@ final class DefenseEngine: ObservableObject {
         toolkitUpdate.statusMessage = "Checking upstream repository for new spyware rules & engine updates..."
 
         let repoPath = runner.toolkitPath
+        // The downloadable app carries its engine without git history; new engines come with
+        // new app versions. (Calling git here could also pop up Apple's developer-tools installer.)
+        guard FileManager.default.fileExists(atPath: (repoPath as NSString).appendingPathComponent(".git")) else {
+            let commitFile = (repoPath as NSString).appendingPathComponent("ENGINE_COMMIT")
+            toolkitUpdate.currentVersion = runner.toolkitVersion
+            toolkitUpdate.currentCommit = String(((try? String(contentsOfFile: commitFile, encoding: .utf8)) ?? "").prefix(7))
+            toolkitUpdate.commitsBehind = 0
+            toolkitUpdate.statusMessage = "Engine updates come with new versions of Zero Breach. Threat feeds can be updated here any time."
+            toolkitUpdate.lastChecked = Date()
+            isCheckingToolkitUpdate = false
+            return
+        }
         let currentCommitRes = await runner.runSimpleCommand(executable: "/usr/bin/git", args: ["rev-parse", "--short", "HEAD"], cwd: repoPath)
         let currentCommit = currentCommitRes.output.trimmingCharacters(in: .whitespacesAndNewlines)
 

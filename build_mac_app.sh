@@ -3,15 +3,29 @@ set -euo pipefail
 
 PKG_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(dirname "$PKG_DIR")"
-APP_DIR="$ROOT_DIR/Zero Breach.app"
+# Optional settings (used by the release build; plain local builds need none of them):
+#   OUT_DIR        where Zero Breach.app is written (default: the folder above this one)
+#   SIGN_IDENTITY  codesign identity (default "-", a local-only signature)
+#   ARCHS          e.g. "arm64 x86_64" for a universal build (default: this Mac's chip)
+#   TOOLKIT_DIR    a checkout of Zero-Breach-Toolkit to put inside the app
+#   PYTHON_DIR     a folder with arm64/ and x86_64/ Python builds to put inside the app
+#   VERSION        version number (default 1.0.0); BUILD_NUMBER (default 1)
+OUT_DIR="${OUT_DIR:-$ROOT_DIR}"
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+VERSION="${VERSION:-1.0.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
+APP_DIR="$OUT_DIR/Zero Breach.app"
+ARCH_FLAGS=()
+for a in ${ARCHS:-}; do ARCH_FLAGS+=(--arch "$a"); done
 
 echo "Building ZeroBreachApp (release)..."
 cd "$PKG_DIR"
-swift build -c release --product ZeroBreachApp
-swift build -c release --product ZeroBreachGuard
+swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --product ZeroBreachApp
+swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --product ZeroBreachGuard
 
-BIN_PATH="$PKG_DIR/.build/release/ZeroBreachApp"
-GUARD_BIN_PATH="$PKG_DIR/.build/release/ZeroBreachGuard"
+BIN_DIR="$(swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)"
+BIN_PATH="$BIN_DIR/ZeroBreachApp"
+GUARD_BIN_PATH="$BIN_DIR/ZeroBreachGuard"
 if [ ! -f "$BIN_PATH" ]; then
     echo "Error: compiled binary not found at $BIN_PATH"
     exit 1
@@ -123,6 +137,8 @@ cat > "$APP_DIR/Contents/Info.plist" << 'PLIST'
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Zero Breach opens Terminal to guide you through collecting data from an Android phone.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
 </dict>
@@ -170,7 +186,35 @@ cat > "$GUARD_APP/Contents/Info.plist" << 'PLIST'
 </plist>
 PLIST
 
-# Sign inside-out: helper first, then the main app.
-codesign --force --sign - "$GUARD_APP"
-codesign --force --sign - "$APP_DIR"
+for plist in "$APP_DIR/Contents/Info.plist" "$GUARD_APP/Contents/Info.plist"; do
+    plutil -replace CFBundleShortVersionString -string "$VERSION" "$plist"
+    plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$plist"
+done
+
+# Put the scanner engine inside the app, with its licence files.
+if [ -n "${TOOLKIT_DIR:-}" ]; then
+    ENGINE="$APP_DIR/Contents/Resources/Zero-Breach-Toolkit"
+    mkdir -p "$ENGINE"
+    for item in scan iocs locales third_party docs LICENSE NOTICE PRIVACY.md README.md; do
+        cp -R "$TOOLKIT_DIR/$item" "$ENGINE/"
+    done
+    find "$ENGINE" -name __pycache__ -type d -prune -exec rm -rf {} +
+    git -C "$TOOLKIT_DIR" rev-parse HEAD > "$ENGINE/ENGINE_COMMIT"
+fi
+if [ -n "${PYTHON_DIR:-}" ]; then
+    cp -R "$PYTHON_DIR" "$APP_DIR/Contents/Resources/Python"
+fi
+
+# Sign inside-out: Python's own files, then the helper, then the main app.
+SIGN=(codesign --force --sign "$SIGN_IDENTITY")
+[ "$SIGN_IDENTITY" = "-" ] || SIGN+=(--options runtime --timestamp)
+if [ -n "${PYTHON_DIR:-}" ]; then
+    find "$APP_DIR/Contents/Resources/Python" -type f -print0 | while IFS= read -r -d '' f; do
+        if file -b "$f" | grep -q "Mach-O"; then
+            "${SIGN[@]}" --entitlements "$PKG_DIR/packaging/python.entitlements" "$f"
+        fi
+    done
+fi
+"${SIGN[@]}" "$GUARD_APP"
+"${SIGN[@]}" --entitlements "$PKG_DIR/packaging/app.entitlements" "$APP_DIR"
 echo "Successfully built: $APP_DIR"
