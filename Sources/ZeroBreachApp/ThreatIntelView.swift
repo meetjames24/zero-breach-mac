@@ -95,7 +95,7 @@ struct ThreatIntelView: View {
                     .toggleStyle(.switch)
                     .disabled(defense.isUpdatingFeeds || runner.isScanning)
                 Text(defense.useNewestLists
-                     ? "New spyware clues arrive as soon as Amnesty, Citizen Lab and others publish them. These lists haven't been reviewed for this version, so a false alarm is slightly more likely."
+                     ? "Picks up new spyware clues from Amnesty, Citizen Lab and others at each update. These lists haven't been reviewed for this version, so a false alarm is slightly more likely."
                      : "Uses only lists reviewed for this version. New spyware clues arrive when you install a new version of Zero Breach.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
