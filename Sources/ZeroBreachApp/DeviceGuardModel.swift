@@ -225,7 +225,7 @@ enum DevicePosture {
                 id: "accessory-security",
                 title: "Accessory Connection Security",
                 status: .unknown,
-                detail: "Apple silicon Macs can ask before a new USB or Thunderbolt accessory connects. macOS doesn't let Zero Breach read this setting, so check it yourself: Privacy & Security → Allow accessories to connect.",
+                detail: "Apple silicon Macs can ask before a new USB or Thunderbolt accessory connects. Zero Breach doesn't read this setting, so check it yourself: Privacy & Security → Allow accessories to connect.",
                 recommendation: "Choose \"Ask for new accessories\" or stricter. Zero Breach hasn't confirmed that this prompt covers every keyboard-type device, so keep checking USB & Keyboard Guard too.",
                 settingsURL: "x-apple.systempreferences:com.apple.preference.security?General"
             ))

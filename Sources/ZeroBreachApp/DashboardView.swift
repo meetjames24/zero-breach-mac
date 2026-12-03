@@ -79,7 +79,7 @@ struct DashboardView: View {
                         actionTitle: defense.isUpdatingFeeds ? "Updating..." : (defense.totalCachedIndicators > 0 ? "Check for Updates" : "Update Now"),
                         disabled: defense.isUpdatingFeeds || defense.isUpdatingKEV
                     ) {
-                        Task { await defense.refreshAllThreatIntel(useLatest: false) }
+                        Task { await defense.refreshAllThreatIntel() }
                     }
 
                     simpleStepCard(
@@ -115,7 +115,7 @@ struct DashboardView: View {
                         icon: "antenna.radiowaves.left.and.right",
                         color: .teal,
                         title: "\(defense.totalCachedIndicators.formatted()) Indicators",
-                        subtitle: "29 verified lists"
+                        subtitle: "\(defense.feedEntries.count) spyware lists"
                     ) { selection = .updates }
 
                     miniPill(

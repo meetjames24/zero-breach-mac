@@ -12,6 +12,18 @@ final class DefenseEngine: ObservableObject {
     @Published var isUpdatingFeeds: Bool = false
     @Published var feedUpdateLog: String = ""
 
+    /// Newer app version, if the downloaded app has one waiting.
+    @Published var newerAppVersion: String?
+    private var lastAppVersionCheck = Date.distantPast
+    @Published var useNewestLists: Bool = ThreatLists.useNewest {
+        didSet {
+            guard useNewestLists != oldValue else { return }
+            ThreatLists.useNewest = useNewestLists
+            // Re-download so the lists on disk match what scans will now accept.
+            Task { await updateThreatFeeds() }
+        }
+    }
+
     // Auto-update settings
     @Published var autoUpdateInterval: AutoUpdateInterval {
         didSet {
@@ -67,7 +79,7 @@ final class DefenseEngine: ObservableObject {
         self.runner = runner
         Task {
             await auditMacPosture()
-            await checkAutoUpdateOnLaunch()
+            await refreshIfDue()
         }
         scheduleAutoUpdateIfNeeded()
     }
@@ -77,31 +89,38 @@ final class DefenseEngine: ObservableObject {
     private func scheduleAutoUpdateIfNeeded() {
         autoUpdateTimer?.invalidate()
         autoUpdateTimer = nil
-        guard let seconds = autoUpdateInterval.seconds else { return }
+        guard autoUpdateInterval.seconds != nil else { return }
         // Check periodically every 30 minutes whether the configured interval has elapsed
         autoUpdateTimer = Timer.scheduledTimer(withTimeInterval: 1800, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self else { return }
-                let last = self.lastFeedUpdate ?? .distantPast
-                if Date().timeIntervalSince(last) >= seconds {
-                    await self.refreshAllThreatIntel(useLatest: false)
-                }
+                await self?.refreshIfDue()
             }
         }
     }
 
-    func checkAutoUpdateOnLaunch() async {
-        guard let seconds = autoUpdateInterval.seconds else { return }
-        let last = lastFeedUpdate ?? .distantPast
-        if Date().timeIntervalSince(last) >= seconds {
-            await refreshAllThreatIntel(useLatest: false)
+    /// Spyware lists and the exploit list are timed separately, so one failing never delays the other.
+    func refreshIfDue() async {
+        guard let seconds = autoUpdateInterval.seconds, runner?.isScanning != true else { return }
+        let now = Date()
+        if now.timeIntervalSince(lastFeedUpdate ?? .distantPast) >= seconds {
+            await updateThreatFeeds()
+            await checkToolkitSelfUpdate()
         }
+        if now.timeIntervalSince(kevLastUpdated ?? .distantPast) >= seconds { await fetchCISAKEV() }
+        if now.timeIntervalSince(lastAppVersionCheck) >= max(seconds, 86_400) { await checkAppVersion() }
     }
 
-    func refreshAllThreatIntel(useLatest: Bool) async {
-        await updateThreatFeeds(useLatest: useLatest)
+    func refreshAllThreatIntel() async {
+        await updateThreatFeeds()
         await fetchCISAKEV()
         await checkToolkitSelfUpdate()
+        await checkAppVersion()
+    }
+
+    func checkAppVersion() async {
+        guard AppUpdate.isDownloadedBuild, let latest = await AppUpdate.fetchLatest() else { return }
+        lastAppVersionCheck = Date()
+        newerAppVersion = AppUpdate.isNewer(latest, than: AppUpdate.currentVersion) ? latest : nil
     }
 
     // MARK: - 1. Threat Indicator Feeds
@@ -131,7 +150,7 @@ final class DefenseEngine: ObservableObject {
         let iso = ISO8601DateFormatter()
 
         for (key, value) in sourceMap {
-            guard let dict = value as? [String: Any] else { continue }
+            guard let dict = value as? [String: Any], ThreatLists.isIndicatorList(dict) else { continue }
             let count = (dict["indicators"] as? Int) ?? (dict["count"] as? Int) ?? 0
             let sha = (dict["sha256"] as? String) ?? ""
             let displayName = (dict["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? key
@@ -152,19 +171,18 @@ final class DefenseEngine: ObservableObject {
         }
     }
 
-    func updateThreatFeeds(useLatest: Bool) async {
-        guard let runner, runner.toolkitAvailable, !isUpdatingFeeds else { return }
+    func updateThreatFeeds() async {
+        guard let runner, runner.toolkitAvailable, !isUpdatingFeeds, !runner.isScanning else { return }
+        let useLatest = useNewestLists
         isUpdatingFeeds = true
+        runner.isUpdatingFeeds = true
         feedUpdateLog = useLatest
-            ? "Updating threat indicator feeds from upstream latest...\n"
-            : "Updating pinned & verified threat indicator feeds...\n"
+            ? "Downloading the newest spyware lists...\n"
+            : "Downloading the spyware lists reviewed for this version...\n"
 
-        var args = ["-X", "utf8", runner.scriptPath, "--update", "--no-banner"]
-        if useLatest {
-            args.append("--latest")
-        }
-
-        let res = await runner.runSimpleCommand(args: args)
+        let args = ThreatLists.updateArguments(script: runner.scriptPath, newest: useLatest)
+        // A stalled network must not hold up scans: give up after five minutes.
+        let res = await runner.runSimpleCommand(args: args, timeout: 300)
         feedUpdateLog += res.output
         if res.code == 0 {
             feedUpdateLog += "\nCompleted successfully."
@@ -172,7 +190,10 @@ final class DefenseEngine: ObservableObject {
             feedUpdateLog += "\nFinished with exit code \(res.code)."
         }
         isUpdatingFeeds = false
+        runner.isUpdatingFeeds = false
         loadCachedFeedManifest()
+        // The setting was flipped during the download.
+        if useNewestLists != useLatest { await updateThreatFeeds() }
     }
 
     // MARK: - 2. Toolkit Engine & Exploit Rules Self-Update
@@ -190,7 +211,7 @@ final class DefenseEngine: ObservableObject {
             toolkitUpdate.currentVersion = runner.toolkitVersion
             toolkitUpdate.currentCommit = String(((try? String(contentsOfFile: commitFile, encoding: .utf8)) ?? "").prefix(7))
             toolkitUpdate.commitsBehind = 0
-            toolkitUpdate.statusMessage = "Engine updates come with new versions of Zero Breach. Threat feeds can be updated here any time."
+            toolkitUpdate.statusMessage = "Engine updates come with new versions of Zero Breach. Spyware lists update on their own."
             toolkitUpdate.lastChecked = Date()
             isCheckingToolkitUpdate = false
             return
@@ -276,12 +297,7 @@ final class DefenseEngine: ObservableObject {
 
     private func filterRelevantKEV(_ all: [CISAKEVItem]) -> [CISAKEVItem] {
         let relevant = all.filter { item in
-            let v = item.vendorProject.lowercased()
-            let p = item.product.lowercased()
-            return v.contains("apple") ||
-                   p.contains("macos") || p.contains("ios") || p.contains("webkit") || p.contains("safari") ||
-                   (v.contains("google") && (p.contains("chrome") || p.contains("chromium"))) ||
-                   (v.contains("mozilla") && p.contains("firefox"))
+            ThreatLists.isRelevantExploit(vendor: item.vendorProject, product: item.product)
         }
         return relevant.sorted { $0.dateAdded > $1.dateAdded }
     }

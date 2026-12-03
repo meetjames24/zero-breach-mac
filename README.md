@@ -106,7 +106,7 @@ Built-in emergency helpline directory, step-by-step iPhone and Android preparati
 | **Computer Scans** | Quick (`--quick`), Standard (`default`), Full (`full`, includes desktop app raw web caches), Browsers Only (`browser`) |
 | **Targeted Scans** | Pick any local file, folder, USB drive, download, or browser profile (`--scan-type targeted`) |
 | **Phone Forensics** | iPhone local backups (including encrypted backups via private stdin password), AndroidQF collections, iOS extracted filesystems, iOS sysdiagnose archives, and guided Android USB collection |
-| **Threat Intel Self-Update** | Auto-updating 29 feeds (`--update` / `--latest`) with SHA-256 pinning + upstream `Zero-Breach-Toolkit` git self-updater |
+| **Threat Intel Self-Update** | 29 lists refreshed daily while the app is open, following each publisher's newest copy (or only reviewed, SHA-256-pinned copies, your choice) + upstream `Zero-Breach-Toolkit` git self-updater |
 | **Exploit Defense** | Official CISA Known Exploited Vulnerabilities (KEV) feed filtered for Apple & major browsers |
 | **USB & Keyboard Guard** | Live alerts for new keyboard-type devices (USB Rubber Ducky, Bash Bunny, Flipper Zero, O.MG, Digispark/Pico), composite keyboard + storage/network detection, screen-locked and new-network-adapter signals, trusted keyboards, alert history, paired Bluetooth keyboard audit |
 | **macOS Hardening Audit** | Full Disk Access, SIP, Gatekeeper, FileVault, Firewall, XProtect, Lockdown Mode, Software Update |

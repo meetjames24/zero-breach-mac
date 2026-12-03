@@ -75,33 +75,36 @@ struct ThreatIntelView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Spyware Indicator Feeds (Amnesty, Citizen Lab, MVT, ECHAP)")
                         .font(.title3.bold())
-                    Text("\(defense.totalCachedIndicators.formatted()) indicators cached locally across \(defense.feedEntries.count) verified sources. Scans use this cache offline.")
+                    Text("\(defense.totalCachedIndicators.formatted()) indicators from \(defense.feedEntries.count) lists, saved on this Mac. Scans use them offline.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button {
-                    Task { await defense.updateThreatFeeds(useLatest: false) }
+                    Task { await defense.updateThreatFeeds() }
                 } label: {
-                    Label("Update Verified Feeds", systemImage: "arrow.down.circle.fill")
+                    Label("Update Now", systemImage: "arrow.down.circle.fill")
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.teal)
                 .disabled(defense.isUpdatingFeeds)
+            }
 
-                Button {
-                    Task { await defense.updateThreatFeeds(useLatest: true) }
-                } label: {
-                    Label("Fetch Upstream Latest", systemImage: "bolt.horizontal.circle")
-                }
-                .buttonStyle(.bordered)
-                .disabled(defense.isUpdatingFeeds)
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Use the newest lists", isOn: $defense.useNewestLists)
+                    .toggleStyle(.switch)
+                    .disabled(defense.isUpdatingFeeds || runner.isScanning)
+                Text(defense.useNewestLists
+                     ? "New spyware clues arrive as soon as Amnesty, Citizen Lab and others publish them. These lists haven't been reviewed for this version, so a false alarm is slightly more likely."
+                     : "Uses only lists reviewed for this version. New spyware clues arrive when you install a new version of Zero Breach.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             if defense.isUpdatingFeeds {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
-                    Text("Downloading and verifying SHA-256 checksums for all threat feeds...")
+                    Text("Downloading and checking spyware lists. Scans can start when this finishes.")
                         .font(.subheadline)
                 }
                 .padding(12)
@@ -125,7 +128,7 @@ struct ThreatIntelView: View {
                     .font(.headline)
 
                 if defense.feedEntries.isEmpty {
-                    Text("No downloaded feeds found yet. Click 'Update Verified Feeds' to download 13,000+ spyware indicators.")
+                    Text("No downloaded feeds found yet. Click 'Update Now' to download 13,000+ spyware indicators.")
                         .foregroundStyle(.secondary)
                         .padding(12)
                 } else {

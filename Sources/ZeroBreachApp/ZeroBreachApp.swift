@@ -91,7 +91,14 @@ struct ContentView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Zero Breach v\(runner.toolkitVersion) · \(defense.totalCachedIndicators.formatted()) IOCs")
+                    if let newer = defense.newerAppVersion {
+                        Link(destination: AppUpdate.page) {
+                            Label("Version \(newer) is available", systemImage: "arrow.down.circle.fill")
+                                .font(.caption.bold())
+                        }
+                        .help("Already bought it? Your purchase email's download link always has the newest version, free.")
+                    }
+                    Text("Engine v\(runner.toolkitVersion) · \(defense.totalCachedIndicators.formatted()) IOCs")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }

@@ -123,6 +123,12 @@ final class ToolkitRunner: ObservableObject {
             return
         }
 
+        // Never scan while lists are being replaced: a half-written list would be skipped.
+        guard !isUpdatingFeeds else {
+            lastError = "Spyware lists are updating. Try again in a minute."
+            return
+        }
+
         let stamp = ISO8601DateFormatter().string(from: Date())
             .replacingOccurrences(of: ":", with: "-")
         let baseName = "scan_\(stamp)"
@@ -172,9 +178,7 @@ final class ToolkitRunner: ObservableObject {
             }
         }
 
-        if config.useBuiltInOnly {
-            args.append("--no-feeds")
-        }
+        args.append(contentsOf: ThreatLists.scanArguments(newest: ThreatLists.useNewest, builtInOnly: config.useBuiltInOnly))
         for iocPath in config.customIOCPaths {
             args.append(contentsOf: ["--iocs", iocPath])
         }
@@ -475,7 +479,7 @@ final class ToolkitRunner: ObservableObject {
 
     // MARK: - Helper
 
-    func runSimpleCommand(executable: String? = nil, args: [String], cwd: String? = nil) async -> (code: Int32, output: String) {
+    func runSimpleCommand(executable: String? = nil, args: [String], cwd: String? = nil, timeout: TimeInterval? = nil) async -> (code: Int32, output: String) {
         let exec = executable ?? pythonPath
         let workDir = cwd ?? toolkitPath
         return await withCheckedContinuation { continuation in
@@ -494,6 +498,11 @@ final class ToolkitRunner: ObservableObject {
                 proc.standardError = pipe
                 do {
                     try proc.run()
+                    if let timeout {
+                        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+                            if proc.isRunning { proc.terminate() }
+                        }
+                    }
                     let data = pipe.fileHandleForReading.readDataToEndOfFile()
                     proc.waitUntilExit()
                     let out = String(data: data, encoding: .utf8) ?? ""
